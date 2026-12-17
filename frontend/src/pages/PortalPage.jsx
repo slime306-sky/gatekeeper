@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Activity,
   ArrowUpRight,
   BookOpen,
   Database,
@@ -43,6 +44,14 @@ const SERVICES = [
     href: "/admin/db/",
     perm: "db",
     icon: Database,
+  },
+  {
+    group: "Admin & Ops",
+    title: "Server Monitor",
+    desc: "Host CPU, RAM, disk, network, Docker stats, and Task Manager.",
+    href: "/admin/monitor/",
+    perm: "monitor",
+    icon: Activity,
   },
   {
     group: "Admin & Ops",

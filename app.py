@@ -35,6 +35,7 @@ ALL_PERMISSIONS = [
     "logs:acm", "logs:auth", "logs:oms", "logs:kathayati",
     "logs:bitchiamcow", "logs:tuni", "logs:bhasma", "logs:mahabharat", "logs:gatekeeper", "logs:caddy",
     "db:acm", "db:auth", "db:oms", "db:mahabharat", "db:bitchiamcow", "db:gatekeeper", "db:write",
+    "monitor", "monitor:admin",
 ]
 DEFAULT_USER_PERMISSIONS = ["share", "mahabharat"]
 
