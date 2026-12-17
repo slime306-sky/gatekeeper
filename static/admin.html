@@ -5,36 +5,58 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>admin / users</title>
   <style>
+    :root {
+      --bg: #090b0f;
+      --panel: #10141b;
+      --panel-2: #161b24;
+      --border: #222936;
+      --border-hi: #344054;
+      --text: #e2e8f0;
+      --muted: #8b95a7;
+      --accent: #38bdf8;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #0c0c0c; color: #d4d4d4;
-      font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--bg); color: var(--text);
+      font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      min-height: 100vh;
     }
     header {
-      position: sticky; top: 0; z-index: 10; background: #0c0c0c;
-      border-bottom: 1px solid #222; padding: 10px 14px;
+      position: sticky; top: 0; z-index: 10; background: rgba(9, 11, 15, 0.94);
+      backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 10px 14px;
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     }
-    .brand { color: #e5e5e5; font-weight: 700; margin-right: 6px; }
+    .brand { color: #fff; font-weight: 700; margin-right: 6px; }
     .spacer { flex: 1; }
     button, a.btn {
-      background: #161616; color: #aaa; border: 1px solid #2a2a2a;
-      padding: 4px 10px; font: inherit; cursor: pointer; text-decoration: none;
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; text-decoration: none;
+      transition: all .12s ease;
     }
-    button:hover, a.btn:hover { color: #fff; border-color: #444; }
-    button.active { background: #e5e5e5; color: #0c0c0c; border-color: #e5e5e5; }
+    button:hover, a.btn:hover { color: #fff; border-color: var(--border-hi); background: var(--panel-2); }
+    button.active { background: #e2e8f0; color: #090b0f; border-color: #e2e8f0; font-weight: 600; }
     button.danger { color: #f87171; border-color: #451a1a; }
-    main { max-width: 1180px; margin: 0 auto; padding: 14px; }
-    table { width: 100%; border-collapse: collapse; border: 1px solid #222; background: #101010; }
-    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #1a1a1a; vertical-align: top; }
-    th { background: #141414; color: #888; font-weight: 600; border-bottom: 1px solid #222; }
+    button.danger:hover { background: #3b1616; color: #fecaca; border-color: #7f1d1d; }
+    input[type=text] {
+      background: var(--panel); color: #fff; border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 10px; font: inherit; width: 190px;
+    }
+    input[type=text]:focus { outline: none; border-color: var(--accent); }
+    main { max-width: 1240px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    table { width: 100%; border-collapse: collapse; border: 1px solid var(--border); background: var(--panel); border-radius: 8px; overflow: hidden; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #161b24; vertical-align: top; }
+    th { background: #131822; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border-hi); }
+    tr:hover td { background: #131822; }
     .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
     .dot.approved { background: #22c55e; }
     .dot.pending { background: #facc15; }
     .dot.disabled { background: #ef4444; }
     .row-actions, .perms-wrap { display: flex; gap: 4px; flex-wrap: wrap; }
-    .perm-btn { font-size: 11px; padding: 2px 7px; }
+    .perm-btn { font-size: 11px; padding: 2px 7px; border-radius: 4px; }
     .perm-btn.on { background: #14532d; color: #4ade80; border-color: #22c55e; }
+    #toast { position: fixed; bottom: 16px; right: 16px; background: #1e293b; color: #fff; border: 1px solid var(--border-hi); border-radius: 6px; padding: 6px 12px; font-size: 12px; display: none; z-index: 40; }
+    #toast.show { display: block; }
   </style>
 </head>
 <body>
@@ -51,6 +73,17 @@
   </header>
 
   <main>
+    <div class="toolbar">
+      <input id="searchInput" type="text" placeholder="filter users..." />
+      <div id="statusPills" style="display:flex;gap:4px;">
+        <button data-st="all" class="active">all</button>
+        <button data-st="pending">pending</button>
+        <button data-st="approved">approved</button>
+        <button data-st="disabled">disabled</button>
+      </div>
+      <div class="spacer"></div>
+      <span id="userCount" style="color:var(--muted);font-size:12px;"></span>
+    </div>
     <table>
       <thead>
         <tr>
@@ -64,8 +97,22 @@
       <tbody id="tbody"></tbody>
     </table>
   </main>
+  <div id="toast"></div>
 
   <script>
+    let allUsers = [];
+    let allPerms = [];
+    let statusFilter = "all";
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 1600);
+    }
+
     async function api(url, method = "POST", body = null) {
       const res = await fetch(url, {
         method,
@@ -74,7 +121,9 @@
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        alert(d.detail || "action failed");
+        showToast(d.detail || "action failed");
+      } else {
+        showToast("updated");
       }
       loadUsers();
     }
@@ -85,13 +134,17 @@
       await api(`/api/admin/users/${userId}/permissions`, "POST", { permissions: [...set] });
     }
 
-    async function loadUsers() {
-      const res = await fetch("/api/admin/users");
-      const data = await res.json();
-      const allPerms = data.all_permissions || [];
+    function renderUsers() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const list = allUsers.filter(u => {
+        if (statusFilter !== "all" && u.status !== statusFilter) return false;
+        if (q && !u.username.toLowerCase().includes(q) && !u.role.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById("userCount").textContent = `${list.length} of ${allUsers.length} users`;
       const tbody = document.getElementById("tbody");
       tbody.innerHTML = "";
-      (data.users || []).forEach(u => {
+      list.forEach(u => {
         const tr = document.createElement("tr");
         const isPrimary = u.username === "divyan";
         const isAdmin = u.role === "admin";
@@ -103,7 +156,7 @@
             }).join("");
 
         tr.innerHTML = `
-          <td><strong style="color:#e5e5e5">${u.username}</strong></td>
+          <td><strong style="color:#fff">${u.username}</strong></td>
           <td>${u.role}</td>
           <td><span class="dot ${u.status}"></span>${u.status}</td>
           <td><div class="perms-wrap">${permHtml}</div></td>
@@ -122,6 +175,22 @@
       });
     }
 
+    async function loadUsers() {
+      const res = await fetch("/api/admin/users");
+      const data = await res.json();
+      allPerms = data.all_permissions || [];
+      allUsers = data.users || [];
+      renderUsers();
+    }
+
+    document.getElementById("searchInput").oninput = renderUsers;
+    document.getElementById("statusPills").onclick = e => {
+      const btn = e.target.closest("button[data-st]");
+      if (!btn) return;
+      statusFilter = btn.dataset.st;
+      document.querySelectorAll("#statusPills button").forEach(b => b.classList.toggle("active", b === btn));
+      renderUsers();
+    };
     document.getElementById("refreshBtn").onclick = loadUsers;
     loadUsers();
   </script>
