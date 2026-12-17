@@ -1,0 +1,20 @@
+services:
+  gatekeeper:
+    build: .
+    container_name: gatekeeper
+    restart: unless-stopped
+    volumes:
+      - gatekeeper_data:/data
+    environment:
+      PORT: "8095"
+      DATA_DIR: /data
+    networks:
+      - edge
+
+volumes:
+  gatekeeper_data:
+
+networks:
+  edge:
+    external: true
+    name: nextcloud_edge

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>admin / users</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0c0c0c; color: #d4d4d4;
+      font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    header {
+      position: sticky; top: 0; z-index: 10; background: #0c0c0c;
+      border-bottom: 1px solid #222; padding: 10px 14px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .brand { color: #e5e5e5; font-weight: 700; margin-right: 6px; }
+    .spacer { flex: 1; }
+    button, a.btn {
+      background: #161616; color: #aaa; border: 1px solid #2a2a2a;
+      padding: 4px 10px; font: inherit; cursor: pointer; text-decoration: none;
+    }
+    button:hover, a.btn:hover { color: #fff; border-color: #444; }
+    button.active { background: #e5e5e5; color: #0c0c0c; border-color: #e5e5e5; }
+    button.danger { color: #f87171; border-color: #451a1a; }
+    main { max-width: 1180px; margin: 0 auto; padding: 14px; }
+    table { width: 100%; border-collapse: collapse; border: 1px solid #222; background: #101010; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #1a1a1a; vertical-align: top; }
+    th { background: #141414; color: #888; font-weight: 600; border-bottom: 1px solid #222; }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
+    .dot.approved { background: #22c55e; }
+    .dot.pending { background: #facc15; }
+    .dot.disabled { background: #ef4444; }
+    .row-actions, .perms-wrap { display: flex; gap: 4px; flex-wrap: wrap; }
+    .perm-btn { font-size: 11px; padding: 2px 7px; }
+    .perm-btn.on { background: #14532d; color: #4ade80; border-color: #22c55e; }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="brand">admin/users</span>
+    <a class="btn" href="/portal">portal</a>
+    <a class="btn" href="/admin/logs/">logs</a>
+    <a class="btn" href="/admin/db/">db</a>
+    <a class="btn" href="/tools/bhasma/">bhasma</a>
+    <a class="btn" href="/share/bitchiamcow/">bitchiamcow</a>
+    <div class="spacer"></div>
+    <button id="refreshBtn" type="button">refresh</button>
+    <a class="btn" href="/auth/logout">logout</a>
+  </header>
+
+  <main>
+    <table>
+      <thead>
+        <tr>
+          <th>user</th>
+          <th>role</th>
+          <th>status</th>
+          <th>permissions</th>
+          <th>actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </main>
+
+  <script>
+    async function api(url, method = "POST", body = null) {
+      const res = await fetch(url, {
+        method,
+        headers: body ? { "Content-Type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : null,
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(d.detail || "action failed");
+      }
+      loadUsers();
+    }
+
+    async function togglePerm(userId, perm, currentPerms) {
+      const set = new Set(currentPerms);
+      if (set.has(perm)) set.delete(perm); else set.add(perm);
+      await api(`/api/admin/users/${userId}/permissions`, "POST", { permissions: [...set] });
+    }
+
+    async function loadUsers() {
+      const res = await fetch("/api/admin/users");
+      const data = await res.json();
+      const allPerms = data.all_permissions || [];
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = "";
+      (data.users || []).forEach(u => {
+        const tr = document.createElement("tr");
+        const isPrimary = u.username === "divyan";
+        const isAdmin = u.role === "admin";
+        const permHtml = isAdmin
+          ? `<span style="color:#4ade80;font-size:11px;">all (admin)</span>`
+          : allPerms.map(p => {
+              const on = (u.permissions || []).includes(p);
+              return `<button class="perm-btn ${on ? "on" : ""}" data-uid="${u.id}" data-perm="${p}">${p}</button>`;
+            }).join("");
+
+        tr.innerHTML = `
+          <td><strong style="color:#e5e5e5">${u.username}</strong></td>
+          <td>${u.role}</td>
+          <td><span class="dot ${u.status}"></span>${u.status}</td>
+          <td><div class="perms-wrap">${permHtml}</div></td>
+          <td class="row-actions">
+            ${u.status !== "approved" ? `<button class="active" onclick="api('/api/admin/users/${u.id}/approve')">approve</button>` : ""}
+            ${!isPrimary && u.status !== "disabled" ? `<button onclick="api('/api/admin/users/${u.id}/disable')">disable</button>` : ""}
+            ${!isPrimary ? `<button onclick="api('/api/admin/users/${u.id}/role', 'POST', {role: '${isAdmin ? "user" : "admin"}'})">${isAdmin ? "-> user" : "-> admin"}</button>` : ""}
+            <button onclick="const p=prompt('New password (min 6 chars):'); if(p) api('/api/admin/users/${u.id}/password','POST',{password:p})">reset pw</button>
+            ${!isPrimary ? `<button class="danger" onclick="if(confirm('Delete ${u.username}?')) api('/api/admin/users/${u.id}', 'DELETE')">delete</button>` : ""}
+          </td>
+        `;
+        tr.querySelectorAll(".perm-btn").forEach(btn => {
+          btn.onclick = () => togglePerm(Number(btn.dataset.uid), btn.dataset.perm, u.permissions || []);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("refreshBtn").onclick = loadUsers;
+    loadUsers();
+  </script>
+</body>
+</html>

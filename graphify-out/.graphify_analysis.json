@@ -1,0 +1,217 @@
+{
+  "communities": {
+    "0": [
+      "compose",
+      "compose_edge_external",
+      "compose_edge_name",
+      "compose_environment_data_dir",
+      "compose_environment_port",
+      "compose_gatekeeper_build",
+      "compose_gatekeeper_container_name",
+      "compose_gatekeeper_environment",
+      "compose_gatekeeper_networks",
+      "compose_gatekeeper_restart",
+      "compose_gatekeeper_volumes",
+      "compose_networks",
+      "compose_networks_edge",
+      "compose_services",
+      "compose_services_gatekeeper",
+      "compose_volumes",
+      "compose_volumes_gatekeeper_data"
+    ],
+    "1": [
+      "app_admin_delete_user",
+      "app_admin_list_users",
+      "app_admin_page",
+      "app_auth_logout",
+      "app_auth_me",
+      "app_auth_verify",
+      "app_login_page",
+      "app_parse_perms",
+      "app_portal_page",
+      "app_read_session",
+      "app_require_admin",
+      "app_safe_next",
+      "delete",
+      "get",
+      "request",
+      "row"
+    ],
+    "2": [
+      "app_admin_approve_user",
+      "app_admin_disable_user",
+      "app_admin_reset_password",
+      "app_admin_set_role",
+      "app_get_db",
+      "app_passwordresetpayload",
+      "app_permissionspayload",
+      "app_rolepayload",
+      "basemodel",
+      "connection",
+      "post",
+      "sqlite3"
+    ],
+    "3": [
+      "app",
+      "app_load_secret",
+      "fastapi",
+      "fastapi_responses",
+      "pathlib",
+      "pydantic",
+      "re",
+      "secrets",
+      "urllib_parse",
+      "uvicorn"
+    ],
+    "4": [
+      "app_admin_set_permissions",
+      "app_init_db",
+      "app_sign_session",
+      "base64",
+      "json",
+      "time"
+    ],
+    "5": [
+      "app_hash_password",
+      "app_verify_password",
+      "hashlib",
+      "hmac",
+      "os"
+    ],
+    "6": [
+      "app_auth_login",
+      "app_auth_signup",
+      "app_authpayload"
+    ]
+  },
+  "cohesion": {
+    "0": 0.11764705882352941,
+    "1": 0.25,
+    "2": 0.22727272727272727,
+    "3": 0.2222222222222222,
+    "4": 0.4,
+    "5": 0.4,
+    "6": 0.6666666666666666
+  },
+  "gods": [
+    {
+      "id": "app_get_db",
+      "label": "get_db()",
+      "degree": 14
+    },
+    {
+      "id": "app_read_session",
+      "label": "read_session()",
+      "degree": 13
+    },
+    {
+      "id": "app_require_admin",
+      "label": "require_admin()",
+      "degree": 11
+    },
+    {
+      "id": "app_admin_reset_password",
+      "label": "admin_reset_password()",
+      "degree": 7
+    },
+    {
+      "id": "app_admin_set_permissions",
+      "label": "admin_set_permissions()",
+      "degree": 7
+    },
+    {
+      "id": "app_auth_login",
+      "label": "auth_login()",
+      "degree": 7
+    },
+    {
+      "id": "app_auth_signup",
+      "label": "auth_signup()",
+      "degree": 7
+    },
+    {
+      "id": "compose_services_gatekeeper",
+      "label": "gatekeeper",
+      "degree": 7
+    },
+    {
+      "id": "app_admin_list_users",
+      "label": "admin_list_users()",
+      "degree": 6
+    },
+    {
+      "id": "app_admin_set_role",
+      "label": "admin_set_role()",
+      "degree": 6
+    }
+  ],
+  "surprises": [
+    {
+      "source": "admin_set_permissions()",
+      "target": "PermissionsPayload",
+      "source_files": [
+        "app.py",
+        "app.py"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "note": "Bridges community 2 → community 4"
+    },
+    {
+      "source": "AuthPayload",
+      "target": "BaseModel",
+      "source_files": [
+        "app.py",
+        ""
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "inherits",
+      "note": "Bridges community 6 → community 2"
+    },
+    {
+      "source": "admin_delete_user()",
+      "target": "get_db()",
+      "source_files": [
+        "app.py",
+        "app.py"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "note": "Bridges community 2 → community 1"
+    },
+    {
+      "source": "read_session()",
+      "target": "base64",
+      "source_files": [
+        "app.py",
+        ""
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "note": "Bridges community 1 → community 4"
+    },
+    {
+      "source": "read_session()",
+      "target": "hmac",
+      "source_files": [
+        "app.py",
+        ""
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "note": "Bridges community 1 → community 5"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `get_db()` connect `Community 2` to `Community 1`, `Community 3`, `Community 4`, `Community 6`?",
+      "why": "High betweenness centrality (0.036) - this node is a cross-community bridge."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Community 0` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected."
+    }
+  ]
+}

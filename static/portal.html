@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0c0c0c; color: #d4d4d4;
+      font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    header {
+      position: sticky; top: 0; z-index: 10; background: #0c0c0c;
+      border-bottom: 1px solid #222; padding: 10px 14px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .brand { color: #e5e5e5; font-weight: 700; }
+    .spacer { flex: 1; }
+    a.btn {
+      background: #161616; color: #aaa; border: 1px solid #2a2a2a;
+      padding: 4px 10px; text-decoration: none;
+    }
+    a.btn:hover { color: #fff; border-color: #444; }
+    main { max-width: 960px; margin: 0 auto; padding: 16px 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+    .tile {
+      display: block; padding: 12px; border: 1px solid #222; background: #101010;
+      text-decoration: none; color: #d4d4d4;
+    }
+    .tile:hover { border-color: #444; background: #161616; }
+    .tile-title { color: #e5e5e5; font-weight: 700; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .tile-desc { color: #888; font-size: 12px; }
+    .tile-path { color: #4ade80; font-size: 11px; margin-top: 8px; display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="brand" id="who">portal</span>
+    <div class="spacer"></div>
+    <a class="btn" id="adminLink" href="/admin" style="display:none;">admin</a>
+    <a class="btn" href="/auth/logout">logout</a>
+  </header>
+  <main>
+    <div class="grid" id="grid"></div>
+  </main>
+  <script>
+    const SERVICES = [
+      { title: "bitchiamcow", desc: "private & group text/file sharing", href: "/share/bitchiamcow/", perm: "share" },
+      { title: "tuni share", desc: "tuni file & text sharing", href: "/share/tuni/", perm: "share" },
+      { title: "bhasma tools", desc: "markitdown & universal file converter", href: "/tools/bhasma/", perm: null },
+      { title: "mahabharat", desc: "research app", href: "/mahabharat/", perm: "mahabharat" },
+      { title: "acm docs", desc: "access control swagger docs", href: "/backend/lets/acm/docs", perm: "docs:acm" },
+      { title: "auth docs", desc: "auth swagger docs", href: "/backend/lets/auth/docs", perm: "docs:auth" },
+      { title: "oms docs", desc: "oms swagger docs", href: "/backend/lets/oms/docs", perm: "docs:oms" },
+      { title: "server logs", desc: "container logs & deploy", href: "/admin/logs/", perm: "logs" },
+      { title: "database ui", desc: "postgres admin ui", href: "/admin/db/", perm: "db" },
+      { title: "admin panel", desc: "approve users & permissions", href: "/admin", adminOnly: true },
+    ];
+
+    fetch("/auth/me").then(r => r.json()).then(me => {
+      document.getElementById("who").textContent = `portal (${me.username}:${me.role})`;
+      if (me.role === "admin") document.getElementById("adminLink").style.display = "inline-block";
+      const perms = new Set(me.permissions || []);
+      const grid = document.getElementById("grid");
+      SERVICES.filter(s => {
+        if (me.role === "admin") return true;
+        if (s.adminOnly) return false;
+        if (!s.perm) return true;
+        if (s.perm === "logs" || s.perm === "db") {
+          return perms.has(s.perm) || [...perms].some(p => p.startsWith(s.perm + ":"));
+        }
+        return perms.has(s.perm);
+      }).forEach(s => {
+        const a = document.createElement("a");
+        a.className = "tile";
+        a.href = s.href;
+        a.innerHTML = `<div class="tile-title"><span>${s.title}</span><span>-></span></div><div class="tile-desc">${s.desc}</div><span class="tile-path">${s.href}</span>`;
+        grid.appendChild(a);
+      });
+    });
+  </script>
+</body>
+</html>
