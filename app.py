@@ -12,6 +12,7 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 PORT = int(os.environ.get("PORT", "8095"))
@@ -51,6 +52,14 @@ def _load_secret() -> bytes:
 
 SECRET = _load_secret()
 app = FastAPI(title="Gatekeeper Auth", docs_url=None, redoc_url=None)
+ASSETS_DIR = STATIC_DIR / "assets"
+if ASSETS_DIR.exists():
+    app.mount("/auth/assets", StaticFiles(directory=ASSETS_DIR), name="auth-assets")
+    app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="root-assets")
+
+
+def _spa_response() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 def get_db() -> sqlite3.Connection:
@@ -183,7 +192,7 @@ async def login_page(request: Request):
     if user and user["status"] == "approved":
         target = safe_next(request.query_params.get("next"), "/admin" if user["role"] == "admin" else "/portal")
         return RedirectResponse(target, status_code=302)
-    return FileResponse(STATIC_DIR / "login.html")
+    return _spa_response()
 
 
 @app.get("/portal")
@@ -192,7 +201,7 @@ async def portal_page(request: Request):
     user = read_session(request.cookies.get(COOKIE_NAME))
     if not user or user["status"] != "approved":
         return RedirectResponse("/login?next=/portal", status_code=302)
-    return FileResponse(STATIC_DIR / "portal.html")
+    return _spa_response()
 
 
 @app.get("/admin")
@@ -203,7 +212,7 @@ async def admin_page(request: Request):
         return RedirectResponse("/login?next=/admin", status_code=302)
     if user["role"] != "admin":
         return HTMLResponse("<h3>403 Forbidden</h3><p>Admin access required. <a href='/portal'>Back to portal</a></p>", status_code=403)
-    return FileResponse(STATIC_DIR / "admin.html")
+    return _spa_response()
 
 
 @app.get("/auth/me")
@@ -325,7 +334,7 @@ async def admin_list_users(request: Request):
         d = dict(r)
         d["permissions"] = parse_perms(r["permissions"], r["role"])
         out.append(d)
-    return {"users": out, "all_permissions": ALL_PERMISSIONS}
+    return {"users": out, "all_permissions": ALL_PERMISSIONS, "primary_admin": ADMIN_USER}
 
 
 @app.post("/api/admin/users/{user_id}/approve")
