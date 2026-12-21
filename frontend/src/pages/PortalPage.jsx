@@ -117,6 +117,22 @@ const SERVICES = [
     perm: "docs:oms",
     icon: FileText,
   },
+  {
+    group: "Backend APIs & Docs",
+    title: "TMS Docs",
+    desc: "Task management system, subtasks, and approvals Swagger reference.",
+    href: "/backend/lets/tms/docs",
+    perm: "docs:tms",
+    icon: FileText,
+  },
+  {
+    group: "Backend APIs & Docs",
+    title: "Face Verification Docs",
+    desc: "Face enrollment and 1:1 attendance verification Swagger reference.",
+    href: "/backend/lets/face/docs",
+    perm: "docs:face",
+    icon: ShieldCheck,
+  },
 ];
 
 function hasServiceAccess(service, me) {
