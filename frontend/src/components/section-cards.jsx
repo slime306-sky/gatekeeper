@@ -2,7 +2,7 @@
 import { cn } from "@/utils/cn";
 import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
-/** items: [{ title, value, action?, footer? }] */
+/** items: [{ title, value, action?, footer?, highlight? }] */
 export function SectionCards({ items, className }) {
   const cols = items.length === 3 ? "@xl/main:grid-cols-3" : "@xl/main:grid-cols-2 @5xl/main:grid-cols-4";
   return (
@@ -15,7 +15,13 @@ export function SectionCards({ items, className }) {
         )}
       >
         {items.map((item) => (
-          <Card key={item.title} className="@container/card">
+          <Card
+            key={item.title}
+            className={cn(
+              "@container/card transition-colors",
+              item.highlight && "border-warning/40 from-warning/10! dark:bg-warning/5!",
+            )}
+          >
             <CardHeader>
               <CardDescription>{item.title}</CardDescription>
               <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">{item.value}</CardTitle>

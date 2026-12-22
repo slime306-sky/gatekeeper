@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowUpRight,
   BookOpen,
+  Clock,
   Database,
   FileCode2,
   FileText,
@@ -143,6 +144,68 @@ const SERVICES = [
   },
 ];
 
+const RECENT_KEY = "gatekeeper.recentApps";
+const RECENT_MAX = 3;
+
+function readRecent() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    return Array.isArray(raw) ? raw.filter((h) => typeof h === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberApp(href) {
+  try {
+    const next = [href, ...readRecent().filter((h) => h !== href)].slice(0, RECENT_MAX);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch {
+    /* storage unavailable: ignore */
+  }
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 5) return "Working late";
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function ServiceCard({ service, compact = false }) {
+  const Icon = service.icon;
+  return (
+    <a
+      href={service.href}
+      onClick={() => rememberApp(service.href)}
+      className="group block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      <Card className="h-full transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-foreground/25 group-hover:shadow-md">
+        <CardHeader className="space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-foreground transition-colors group-hover:border-primary/40 group-hover:bg-primary group-hover:text-primary-foreground">
+                <Icon className="size-4" />
+              </span>
+              <CardTitle className="truncate text-base">{service.title}</CardTitle>
+            </div>
+            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+          </div>
+          {!compact && <CardDescription className="line-clamp-2">{service.desc}</CardDescription>}
+        </CardHeader>
+        {!compact && (
+          <CardContent>
+            <code className="inline-block rounded bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground transition-colors group-hover:text-success">
+              {service.href}
+            </code>
+          </CardContent>
+        )}
+      </Card>
+    </a>
+  );
+}
+
 function hasServiceAccess(service, me) {
   if (!me) return false;
   if (me.role === "admin") return true;
@@ -159,13 +222,17 @@ export function PortalPage() {
   const { data: me, isLoading, isError, error, refetch } = useMe();
   const [query, setQuery] = useState("");
   const searchRef = useRef(null);
+  const [recent] = useState(readRecent);
 
   useEffect(() => {
     const onKeyDown = (e) => {
       const tag = document.activeElement?.tagName;
-      if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA") {
+      const typing = tag === "INPUT" || tag === "TEXTAREA";
+      const cmdK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k";
+      if (cmdK || (e.key === "/" && !typing)) {
         e.preventDefault();
         searchRef.current?.focus();
+        searchRef.current?.select();
       }
       if (e.key === "Escape" && document.activeElement === searchRef.current) {
         setQuery("");
@@ -188,7 +255,25 @@ export function PortalPage() {
       )
     : visibleServices;
 
-  const navLinks = me?.role === "admin" ? [{ href: "/admin", label: "Admin Panel" }] : [];
+  const recentServices = needle
+    ? []
+    : recent.map((href) => visibleServices.find((s) => s.href === href)).filter(Boolean);
+
+  const openFirstMatch = (e) => {
+    if (e.key !== "Enter" || !needle || filteredServices.length === 0) return;
+    e.preventDefault();
+    const first = filteredServices[0];
+    rememberApp(first.href);
+    window.location.assign(first.href);
+  };
+
+  const navLinks =
+    me?.role === "admin"
+      ? [
+          { href: "/portal", label: "Portal" },
+          { href: "/admin", label: "Admin Panel" },
+        ]
+      : [];
 
   return (
     <TopNavLayout
@@ -207,6 +292,7 @@ export function PortalPage() {
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={openFirstMatch}
               placeholder="Filter apps..."
               aria-label="Filter apps"
             />
@@ -224,10 +310,12 @@ export function PortalPage() {
       }
     >
       <PageHeader
-        title="Workspace Portal"
+        title={me ? `${greeting()}, ${me.username}` : "Workspace Portal"}
         description={
           me
-            ? `${visibleServices.length} authorized service${visibleServices.length === 1 ? "" : "s"} available for ${me.username}.`
+            ? needle
+              ? `${filteredServices.length} of ${visibleServices.length} services match "${query}"${filteredServices.length ? " · press Enter to open the first" : ""}.`
+              : `${visibleServices.length} authorized service${visibleServices.length === 1 ? "" : "s"} available.`
             : "Launch your authorized tools, operations consoles, and API documentation."
         }
         actions={
@@ -276,6 +364,19 @@ export function PortalPage() {
         />
       ) : (
         <div className="space-y-8">
+          {recentServices.length > 0 && (
+            <section className="space-y-3">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                <Clock className="size-3.5" />
+                Recently used
+              </h3>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {recentServices.map((service) => (
+                  <ServiceCard key={service.href} service={service} compact />
+                ))}
+              </div>
+            </section>
+          )}
           {SERVICE_GROUPS.map((group) => {
             const items = filteredServices.filter((s) => s.group === group);
             if (!items.length) return null;
@@ -290,32 +391,9 @@ export function PortalPage() {
                   </Badge>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((service) => {
-                    const Icon = service.icon;
-                    return (
-                      <a key={service.href} href={service.href} className="group block focus:outline-none">
-                        <Card className="h-full transition-colors group-hover:border-foreground/30 group-hover:bg-accent/30 group-focus-visible:ring-2 group-focus-visible:ring-ring">
-                          <CardHeader className="space-y-2">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex items-center gap-2.5">
-                                <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-foreground">
-                                  <Icon className="size-4" />
-                                </span>
-                                <CardTitle className="text-base">{service.title}</CardTitle>
-                              </div>
-                              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
-                            </div>
-                            <CardDescription className="line-clamp-2">{service.desc}</CardDescription>
-                          </CardHeader>
-                          <CardContent>
-                            <code className="inline-block rounded bg-muted px-2 py-0.5 font-mono text-xs text-success">
-                              {service.href}
-                            </code>
-                          </CardContent>
-                        </Card>
-                      </a>
-                    );
-                  })}
+                  {items.map((service) => (
+                    <ServiceCard key={service.href} service={service} />
+                  ))}
                 </div>
               </section>
             );

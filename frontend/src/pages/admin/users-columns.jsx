@@ -1,5 +1,6 @@
-import { format } from "date-fns";
-import { KeyRound, Shield } from "lucide-react";
+import { format, formatDistanceToNowStrict } from "date-fns";
+import { Check, KeyRound, Shield } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,8 @@ const STATUS_TONE = {
 
 export function createUserColumns({
   primaryAdmin,
+  currentUser,
+  approvingId,
   allPermissionsCount,
   onManagePerms,
   onApprove,
@@ -31,6 +34,7 @@ export function createUserColumns({
       cell: ({ row }) => {
         const u = row.original;
         const isPrimary = u.username === primaryAdmin;
+        const isMe = u.username === currentUser;
         return (
           <div className="flex items-center gap-2.5">
             <Avatar className="size-7">
@@ -43,6 +47,11 @@ export function createUserColumns({
               {isPrimary && (
                 <Badge variant="outline" className="text-[10px]">
                   Primary
+                </Badge>
+              )}
+              {isMe && (
+                <Badge variant="secondary" className="text-[10px]">
+                  You
                 </Badge>
               )}
             </div>
@@ -71,12 +80,31 @@ export function createUserColumns({
       filterFn: facetFilter,
       header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
       cell: ({ row }) => {
-        const status = row.original.status;
+        const u = row.original;
+        const status = u.status;
         return (
-          <StatusBadge
-            label={status.charAt(0).toUpperCase() + status.slice(1)}
-            tone={STATUS_TONE[status] || "neutral"}
-          />
+          <div className="flex items-center gap-2">
+            <StatusBadge
+              label={status.charAt(0).toUpperCase() + status.slice(1)}
+              tone={STATUS_TONE[status] || "neutral"}
+            />
+            {status === "pending" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-6 gap-1 border-success/40 px-2 text-[11px] text-success hover:bg-success/10 hover:text-success"
+                disabled={approvingId === u.id}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onApprove(u);
+                }}
+              >
+                <Check className="size-3" />
+                Approve
+              </Button>
+            )}
+          </div>
         );
       },
     },
@@ -137,19 +165,28 @@ export function createUserColumns({
       header: ({ column }) => <DataTableColumnHeader column={column} title="Created" />,
       cell: ({ row }) => {
         const ts = row.original.created_at;
+        if (!ts) return <span className="text-xs text-muted-foreground">—</span>;
+        const date = new Date(ts * 1000);
         return (
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {ts ? format(new Date(ts * 1000), "dd MMM yyyy") : "—"}
-          </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="cursor-default text-xs text-muted-foreground tabular-nums">
+                {formatDistanceToNowStrict(date, { addSuffix: true })}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{format(date, "dd MMM yyyy, HH:mm")}</TooltipContent>
+          </Tooltip>
         );
       },
     },
     actionsColumn("user", (u) => {
       const isPrimary = u.username === primaryAdmin;
+      const isMe = u.username === currentUser;
       const isAdmin = u.role === "admin";
+      const locked = isPrimary || isMe; // never let an admin lock themselves out
       return [
         {
-          label: "Approve account",
+          label: u.status === "disabled" ? "Re-enable account" : "Approve account",
           hidden: u.status === "approved",
           onSelect: () => onApprove(u),
         },
@@ -159,7 +196,7 @@ export function createUserColumns({
         },
         {
           label: isAdmin ? "Demote to user" : "Promote to admin",
-          hidden: isPrimary,
+          hidden: locked,
           onSelect: () => onToggleRole(u),
         },
         {
@@ -168,13 +205,13 @@ export function createUserColumns({
         },
         {
           label: "Disable account",
-          hidden: isPrimary || u.status === "disabled",
+          hidden: locked || u.status === "disabled",
           destructive: true,
           onSelect: () => onDisable(u),
         },
         {
           label: "Delete user",
-          hidden: isPrimary,
+          hidden: locked,
           destructive: true,
           onSelect: () => onDelete(u),
         },

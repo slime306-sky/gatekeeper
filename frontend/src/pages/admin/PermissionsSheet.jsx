@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCheck, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
@@ -65,6 +66,25 @@ export function PermissionsSheet({ user, allPermissions, pending, onSave, onClos
     onClose();
   };
 
+  const allOnGlobal = allPermissions.length > 0 && allPermissions.every((p) => selected.has(p));
+  const toggleAll = () => setSelected(allOnGlobal ? new Set() : new Set(allPermissions));
+
+  // Ctrl/Cmd+S saves while the sheet is open.
+  const canSave = !isAdmin && isDirty && !pending;
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (!canSave) return;
+        onSave(user?.id, [...selected])
+          .then(onClose)
+          .catch(() => {});
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [canSave, onSave, onClose, user?.id, selected]);
+
   return (
     <>
       <DetailSheet
@@ -81,10 +101,17 @@ export function PermissionsSheet({ user, allPermissions, pending, onSave, onClos
               <Button variant="outline" onClick={requestClose} disabled={pending}>
                 Cancel
               </Button>
-              <Button onClick={handleSave} disabled={pending || !isDirty}>
-                {pending && <Spinner />}
-                Save permissions
-              </Button>
+              <div className="flex items-center gap-2">
+                {isDirty && (
+                  <span className="hidden text-xs text-muted-foreground sm:inline">
+                    <Kbd>Ctrl</Kbd> <Kbd>S</Kbd>
+                  </span>
+                )}
+                <Button onClick={handleSave} disabled={pending || !isDirty}>
+                  {pending && <Spinner />}
+                  Save permissions
+                </Button>
+              </div>
             </div>
           )
         }
@@ -101,6 +128,15 @@ export function PermissionsSheet({ user, allPermissions, pending, onSave, onClos
           </div>
         ) : (
           <div className="space-y-5">
+            <div className="flex items-center justify-between rounded-md border bg-muted/40 px-3 py-2">
+              <span className="text-xs text-muted-foreground">
+                {isDirty ? "Unsaved changes" : "No changes"}
+              </span>
+              <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={toggleAll}>
+                <CheckCheck className="size-3.5" />
+                {allOnGlobal ? "Clear all" : "Grant all"}
+              </Button>
+            </div>
             {grouped.map((group, idx) => {
               const enabledCount = group.items.filter((p) => selected.has(p)).length;
               const allOn = enabledCount === group.items.length;

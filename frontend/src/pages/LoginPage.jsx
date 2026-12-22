@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Shield } from "lucide-react";
+import { ArrowRight, CheckCircle2, Shield, TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,11 @@ import { getErrorMessage } from "@/utils/errors";
 export function LoginPage() {
   const [mode, setMode] = useState("login");
   const [signupMessage, setSignupMessage] = useState("");
+  const [capsLock, setCapsLock] = useState(false);
+  const [nextPath] = useState(() => {
+    const n = new URLSearchParams(window.location.search).get("next");
+    return n && n.startsWith("/") && !n.startsWith("//") && n !== "/portal" ? n : null;
+  });
   const loginMutation = useLogin();
   const signupMutation = useSignup();
   const isSignup = mode === "signup";
@@ -72,8 +77,8 @@ export function LoginPage() {
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
-      <div className="w-full max-w-sm">
-        <Card>
+      <div className="w-full max-w-sm duration-300 animate-in fade-in slide-in-from-bottom-2">
+        <Card className="shadow-lg">
           <CardHeader className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold tracking-widest text-muted-foreground uppercase">
@@ -97,7 +102,12 @@ export function LoginPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
+            <form
+              noValidate
+              onSubmit={form.handleSubmit(onSubmit)}
+              onKeyDown={(e) => e.getModifierState && setCapsLock(e.getModifierState("CapsLock"))}
+              onKeyUp={(e) => e.getModifierState && setCapsLock(e.getModifierState("CapsLock"))}
+            >
               <FieldGroup>
                 <FormError message={errors.root?.message} />
                 {signupMessage && (
@@ -121,11 +131,24 @@ export function LoginPage() {
                   label="Password"
                   autoComplete={isSignup ? "new-password" : "current-password"}
                 />
+                {capsLock && (
+                  <p className="-mt-3 flex items-center gap-1.5 text-xs text-warning duration-200 animate-in fade-in" role="status">
+                    <TriangleAlert className="size-3.5" />
+                    Caps Lock is on
+                  </p>
+                )}
                 <Field>
                   <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting && <Spinner />}
                     {isSignup ? "Request account" : "Sign in"}
                   </Button>
+                  {!isSignup && nextPath && (
+                    <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+                      Continue to
+                      <ArrowRight className="size-3" />
+                      <code className="font-mono text-foreground">{nextPath}</code>
+                    </p>
+                  )}
                 </Field>
               </FieldGroup>
             </form>

@@ -17,8 +17,7 @@ export function StatusBadge({ active, label, tone, className }) {
   const resolvedTone = tone ?? (active ? "success" : "neutral");
   const text = label ?? (active ? "Active" : "Inactive");
   return (
-    <Badge variant="outline" className={cn("gap-1.5 font-medium", TONES[resolvedTone], className)}>
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+    <Badge variant="outline" className={cn("font-medium", TONES[resolvedTone], className)}>
       {text}
     </Badge>
   );
