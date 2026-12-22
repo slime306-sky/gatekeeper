@@ -51,7 +51,7 @@ export function LoginPage() {
           username: values.username,
           password: values.password,
         });
-        setSignupMessage(data?.message || "Account requested. Ask an administrator to approve your account.");
+        setSignupMessage(data?.message || "Ask an admin to approve your account.");
         form.reset();
         return;
       }
@@ -73,16 +73,16 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-svh w-full items-center justify-center bg-background p-6 md:p-10">
+    <div className="relative flex min-h-svh w-full items-center justify-center p-6 md:p-10">
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
-      <div className="w-full max-w-sm duration-300 animate-in fade-in slide-in-from-bottom-2">
-        <Card className="shadow-lg">
+      <div className="w-full max-w-sm">
+        <Card>
           <CardHeader className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-                <Shield className="size-3.5 text-foreground" />
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Shield className="size-4" />
                 Gatekeeper
               </div>
               <Tabs value={mode} onValueChange={handleModeChange}>
@@ -93,12 +93,8 @@ export function LoginPage() {
               </Tabs>
             </div>
             <div className="space-y-1">
-              <CardTitle>{isSignup ? "Request an account" : "Sign in to your account"}</CardTitle>
-              <CardDescription>
-                {isSignup
-                  ? "Create credentials to request access. An administrator must approve new accounts."
-                  : "Enter your username and password to access your workspace."}
-              </CardDescription>
+              <CardTitle>{isSignup ? "Request an account" : "Sign in"}</CardTitle>
+              {isSignup && <CardDescription>An admin has to approve it before you can sign in.</CardDescription>}
             </div>
           </CardHeader>
           <CardContent>
@@ -113,7 +109,7 @@ export function LoginPage() {
                 {signupMessage && (
                   <Alert className="border-success/40 bg-success/10 text-success">
                     <CheckCircle2 className="size-4" />
-                    <AlertTitle>Request submitted</AlertTitle>
+                    <AlertTitle>Request sent</AlertTitle>
                     <AlertDescription className="text-success/90">{signupMessage}</AlertDescription>
                   </Alert>
                 )}
@@ -132,7 +128,7 @@ export function LoginPage() {
                   autoComplete={isSignup ? "new-password" : "current-password"}
                 />
                 {capsLock && (
-                  <p className="-mt-3 flex items-center gap-1.5 text-xs text-warning duration-200 animate-in fade-in" role="status">
+                  <p className="-mt-3 flex items-center gap-1.5 text-xs text-warning" role="status">
                     <TriangleAlert className="size-3.5" />
                     Caps Lock is on
                   </p>

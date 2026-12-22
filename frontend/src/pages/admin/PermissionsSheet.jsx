@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCheck, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
@@ -88,11 +87,11 @@ export function PermissionsSheet({ user, allPermissions, pending, onSave, onClos
   return (
     <>
       <DetailSheet
-        title={`Permissions — ${user?.username ?? ""}`}
+        title={user?.username ?? "Permissions"}
         description={
           isAdmin
-            ? "Administrators automatically hold all permissions across every service."
-            : `${selected.size} of ${allPermissions.length} permissions enabled.`
+            ? "Admin: has every permission."
+            : `${selected.size} of ${allPermissions.length} permissions`
         }
         onClose={requestClose}
         footer={
@@ -102,14 +101,9 @@ export function PermissionsSheet({ user, allPermissions, pending, onSave, onClos
                 Cancel
               </Button>
               <div className="flex items-center gap-2">
-                {isDirty && (
-                  <span className="hidden text-xs text-muted-foreground sm:inline">
-                    <Kbd>Ctrl</Kbd> <Kbd>S</Kbd>
-                  </span>
-                )}
                 <Button onClick={handleSave} disabled={pending || !isDirty}>
                   {pending && <Spinner />}
-                  Save permissions
+                  Save
                 </Button>
               </div>
             </div>
@@ -117,23 +111,14 @@ export function PermissionsSheet({ user, allPermissions, pending, onSave, onClos
         }
       >
         {isAdmin ? (
-          <div className="flex items-start gap-3 rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-success">
-            <Shield className="mt-0.5 size-4 shrink-0" />
-            <div>
-              <p className="font-medium">Full administrator access</p>
-              <p className="mt-1 text-xs text-success/90">
-                Demote this account to a standard user role to assign granular per-service permissions.
-              </p>
-            </div>
-          </div>
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Shield className="size-4 shrink-0" />
+            Demote to user to pick individual permissions.
+          </p>
         ) : (
           <div className="space-y-5">
-            <div className="flex items-center justify-between rounded-md border bg-muted/40 px-3 py-2">
-              <span className="text-xs text-muted-foreground">
-                {isDirty ? "Unsaved changes" : "No changes"}
-              </span>
-              <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={toggleAll}>
-                <CheckCheck className="size-3.5" />
+            <div className="flex justify-end">
+              <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={toggleAll}>
                 {allOnGlobal ? "Clear all" : "Grant all"}
               </Button>
             </div>
@@ -157,8 +142,7 @@ export function PermissionsSheet({ user, allPermissions, pending, onSave, onClos
                       className="h-7 text-xs"
                       onClick={() => toggleGroup(group.items)}
                     >
-                      <CheckCheck className="size-3.5" />
-                      {allOn ? "Clear group" : "Select all"}
+                      {allOn ? "Clear" : "All"}
                     </Button>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -190,8 +174,7 @@ export function PermissionsSheet({ user, allPermissions, pending, onSave, onClos
       <ConfirmDialog
         open={confirmDiscard}
         onOpenChange={setConfirmDiscard}
-        title="Discard permission changes?"
-        description="Your permission edits have not been saved."
+        title="Discard changes?"
         confirmLabel="Discard"
         onConfirm={onClose}
       />

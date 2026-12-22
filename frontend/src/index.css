@@ -5,52 +5,59 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * OMS palette mapped onto shadcn/ui token names.
+ * Palette mapped onto shadcn/ui token names. Dark = OMS palette; light = glass.
  * Every shadcn component reads these tokens, so the palette is defined once, here.
  * Never hardcode colours in components: use bg-background, bg-card, text-muted-foreground, border-border, etc.
  */
 :root {
-  --radius: 0.5rem;
+  /* Light theme: translucent "glass" surfaces over a soft tinted backdrop (see the glass section below). */
+  --radius: 1rem;
 
-  --background: #f4f4f5;
-  --foreground: #09090b;
-  --card: #ffffff;
-  --card-foreground: #09090b;
-  --popover: #ffffff;
-  --popover-foreground: #09090b;
-  --primary: #09090b;
+  --background: rgba(255, 255, 255, 0.62);
+  --foreground: #1d1d1f;
+  --card: rgba(255, 255, 255, 0.55);
+  --card-foreground: #1d1d1f;
+  --popover: rgba(255, 255, 255, 0.78);
+  --popover-foreground: #1d1d1f;
+  --primary: #007aff;
   --primary-foreground: #ffffff;
-  --secondary: #efeff1;
-  --secondary-foreground: #09090b;
-  --muted: #efeff1;
-  --muted-foreground: #63636b;
-  --accent: #e6e6ea;
-  --accent-foreground: #09090b;
-  --destructive: #dc2626;
-  --border: rgba(0, 0, 0, 0.09);
-  --input: rgba(0, 0, 0, 0.14);
-  --ring: #09090b;
+  --secondary: rgba(120, 120, 128, 0.12);
+  --secondary-foreground: #1d1d1f;
+  --muted: rgba(120, 120, 128, 0.12);
+  --muted-foreground: #5f5f66;
+  --accent: rgba(120, 120, 128, 0.16);
+  --accent-foreground: #1d1d1f;
+  --destructive: #d70015;
+  --border: rgba(0, 0, 0, 0.08);
+  --input: rgba(0, 0, 0, 0.12);
+  --ring: #007aff;
 
-  --success: #15803d;
-  --warning: #b45309;
+  --success: #248a3d;
+  --warning: #b25000;
 
-  --sidebar: #ffffff;
+  --sidebar: rgba(255, 255, 255, 0.55);
   --sidebar-foreground: #48484f;
-  --sidebar-primary: #09090b;
+  --sidebar-primary: #007aff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #efeff1;
-  --sidebar-accent-foreground: #09090b;
-  --sidebar-border: rgba(0, 0, 0, 0.09);
-  --sidebar-ring: #09090b;
+  --sidebar-accent: rgba(120, 120, 128, 0.12);
+  --sidebar-accent-foreground: #1d1d1f;
+  --sidebar-border: rgba(0, 0, 0, 0.08);
+  --sidebar-ring: #007aff;
 
-  --chart-1: #09090b;
-  --chart-2: #48484f;
-  --chart-3: #63636b;
-  --chart-4: #8e8e98;
-  --chart-5: #b4b4bc;
+  --chart-1: #007aff;
+  --chart-2: #5856d6;
+  --chart-3: #34c759;
+  --chart-4: #ff9500;
+  --chart-5: #ff2d55;
+
+  --glass-rim: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 1px 1px rgba(255, 255, 255, 0.9) inset, 0 -1px 1px rgba(0, 0, 0, 0.03) inset,
+    0 8px 28px rgba(31, 38, 64, 0.08), 0 1px 3px rgba(31, 38, 64, 0.06);
 }
 
 .dark {
+  --radius: 0.5rem;
+
   --background: #0f1011;
   --foreground: #ffffff;
   --card: #191a1b;
@@ -153,5 +160,153 @@
 @layer utilities {
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * Light-theme glass.
+ * Applies only when <html> lacks .dark. Surfaces are translucent (tokens above) and blur
+ * whatever sits behind them; a white inner rim and a soft shadow give them an edge.
+ * Unlayered on purpose so it wins over component utilities for these few properties.
+ */
+html:not(.dark) body {
+  background:
+    radial-gradient(60rem 40rem at 8% -10%, #d6e6ff 0%, transparent 60%),
+    radial-gradient(50rem 36rem at 100% 0%, #f6dcf0 0%, transparent 55%),
+    radial-gradient(60rem 40rem at 50% 110%, #d5f2e6 0%, transparent 60%),
+    #f2f2f7;
+  background-attachment: fixed;
+}
+
+html:not(.dark) :is(
+    [data-slot="card"],
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="tabs-list"],
+    [data-slot="alert"],
+    [data-slot="empty"].border,
+    .glass-bar,
+    .glass
+  ) {
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border-color: var(--glass-rim);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Menus float above glass, so they get a stronger blur and a deeper shadow. */
+html:not(.dark) :is(
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="select-content"]
+  ) {
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  backdrop-filter: blur(40px) saturate(200%);
+  border-color: var(--glass-rim);
+  box-shadow: 0 1px 1px rgba(255, 255, 255, 0.9) inset, 0 16px 48px rgba(31, 38, 64, 0.16);
+}
+
+html:not(.dark) :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"]) {
+  background-color: rgba(30, 34, 48, 0.14);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+/* Floating capsule toolbar. */
+html:not(.dark) .glass-bar {
+  top: 0.625rem;
+  margin: 0.625rem 0.75rem 0;
+  border-width: 1px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.55);
+}
+
+/* Capsule controls. */
+html:not(.dark) :is([data-slot="sheet-close"], [data-slot="dialog-close"], [data-slot="button"], [data-slot="input"], [data-slot="input-group"], [data-slot="tabs-list"], [data-slot="tabs-trigger"], [data-slot="badge"]) {
+  border-radius: 9999px;
+}
+
+html:not(.dark) :is([data-slot="input"], [data-slot="input-group"], [data-slot="select-trigger"], [data-slot="textarea"]) {
+  background-color: rgba(255, 255, 255, 0.6);
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) inset;
+}
+html:not(.dark) [data-slot="input-group"] [data-slot="input-group-control"] {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+html:not(.dark) [data-slot="button"][data-variant="default"] {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 4px 14px rgba(0, 122, 255, 0.28);
+}
+html:not(.dark) [data-slot="button"][data-variant="destructive"] {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.3) inset, 0 4px 14px rgba(215, 0, 21, 0.22);
+}
+html:not(.dark) [data-slot="button"][data-variant="outline"] {
+  background-color: rgba(255, 255, 255, 0.55);
+  border-color: var(--glass-rim);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+html:not(.dark) [data-slot="button"][data-variant="outline"]:hover {
+  background-color: rgba(255, 255, 255, 0.8);
+}
+
+html:not(.dark) [data-slot="tabs-trigger"][data-state="active"],
+html:not(.dark) [data-slot="switch-thumb"] {
+  background-color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+/* Tooltips stay dark and solid; text-background would be translucent here. */
+html:not(.dark) [data-slot="tooltip-content"] {
+  background-color: rgba(29, 29, 31, 0.88);
+  color: #ffffff;
+  border-radius: 0.625rem;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+html:not(.dark) [data-slot="tooltip-content"] svg {
+  fill: rgba(29, 29, 31, 0.88);
+}
+
+html:not(.dark) [data-slot="table-row"]:hover {
+  background-color: rgba(255, 255, 255, 0.45);
+}
+
+html:not(.dark) .Toastify__toast-theme--light {
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid var(--glass-rim);
+  border-radius: 1rem;
+  box-shadow: 0 12px 36px rgba(31, 38, 64, 0.14);
+  color: #1d1d1f;
+}
+
+/* Respect "Reduce transparency" and browsers without backdrop-filter: go solid. */
+@media (prefers-reduced-transparency: reduce) {
+  html:not(.dark) {
+    --background: #ffffff;
+    --card: #ffffff;
+    --popover: #ffffff;
+  }
+  html:not(.dark) * {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html:not(.dark) .glass-bar {
+    background-color: #ffffff;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html:not(.dark) {
+    --background: #ffffff;
+    --card: #ffffff;
+    --popover: #fbfbfd;
   }
 }

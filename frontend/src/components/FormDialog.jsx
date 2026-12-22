@@ -45,7 +45,6 @@ export function FormDialog({
         open={confirmDiscard}
         onOpenChange={setConfirmDiscard}
         title="Discard changes?"
-        description="Your edits have not been saved."
         confirmLabel="Discard"
         onConfirm={onClose}
       />

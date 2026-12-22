@@ -3,7 +3,6 @@ import {
   Activity,
   ArrowUpRight,
   BookOpen,
-  Clock,
   Database,
   FileCode2,
   FileText,
@@ -16,9 +15,8 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,13 +25,13 @@ import { EmptyState, ErrorState } from "@/components/States";
 import { TopNavLayout } from "@/layouts/TopNavLayout";
 import { useMe } from "@/app/query/useGatekeeper";
 
-const SERVICE_GROUPS = ["Admin & Ops", "Tools & Sharing", "Backend APIs & Docs"];
+const SERVICE_GROUPS = ["Admin & Ops", "Tools & Sharing", "API Docs"];
 
 const SERVICES = [
   {
     group: "Admin & Ops",
     title: "Server Logs",
-    desc: "Single and multi-service live logs, throughput, and deploy stream.",
+    desc: "Live logs per service and deploy output.",
     href: "/admin/logs/",
     perm: "logs",
     icon: ScrollText,
@@ -41,7 +39,7 @@ const SERVICES = [
   {
     group: "Admin & Ops",
     title: "Database UI",
-    desc: "PostgreSQL & SQLite browser, SQL runner, row actions, and CSV export.",
+    desc: "Browse Postgres and SQLite, run SQL, export CSV.",
     href: "/admin/db/",
     perm: "db",
     icon: Database,
@@ -49,7 +47,7 @@ const SERVICES = [
   {
     group: "Admin & Ops",
     title: "Server Monitor",
-    desc: "Host CPU, RAM, disk, network, Docker stats, and Task Manager.",
+    desc: "CPU, memory, disk, network and containers.",
     href: "/admin/monitor/",
     perm: "monitor",
     icon: Activity,
@@ -57,7 +55,7 @@ const SERVICES = [
   {
     group: "Admin & Ops",
     title: "Admin Panel",
-    desc: "Approve pending accounts, assign roles, and manage permissions.",
+    desc: "Approve accounts and set permissions.",
     href: "/admin",
     adminOnly: true,
     icon: Users,
@@ -65,7 +63,7 @@ const SERVICES = [
   {
     group: "Tools & Sharing",
     title: "BitchIamCow",
-    desc: "Private and group text, image, file sharing, live chat, PTT, and screen share.",
+    desc: "Chat, files, push-to-talk and screen share.",
     href: "/share/bitchiamcow/",
     perm: "share",
     icon: Share2,
@@ -73,7 +71,7 @@ const SERVICES = [
   {
     group: "Tools & Sharing",
     title: "Tuni Share",
-    desc: "Tuni cross-device file and text sharing workspace.",
+    desc: "Send files and text between devices.",
     href: "/share/tuni/",
     perm: "share",
     icon: FolderSync,
@@ -81,7 +79,7 @@ const SERVICES = [
   {
     group: "Tools & Sharing",
     title: "Bhasma Tools",
-    desc: "MarkItDown document extraction and universal file converter.",
+    desc: "Convert files and extract text from documents.",
     href: "/tools/bhasma/",
     perm: null,
     icon: Sparkles,
@@ -89,55 +87,55 @@ const SERVICES = [
   {
     group: "Tools & Sharing",
     title: "Mahabharat",
-    desc: "Research web application.",
+    desc: "Mahabharat research app.",
     href: "/mahabharat/",
     perm: "mahabharat",
     icon: BookOpen,
   },
   {
-    group: "Backend APIs & Docs",
+    group: "API Docs",
     title: "ACM Docs",
-    desc: "Access control and role hierarchy OpenAPI Swagger reference.",
+    desc: "Access control and roles.",
     href: "/backend/lets/acm/docs",
     perm: "docs:acm",
     icon: ShieldCheck,
   },
   {
-    group: "Backend APIs & Docs",
+    group: "API Docs",
     title: "Auth Docs",
-    desc: "Authentication, JWT, and OTP OpenAPI Swagger reference.",
+    desc: "Login, tokens and OTP.",
     href: "/backend/lets/auth/docs",
     perm: "docs:auth",
     icon: FileCode2,
   },
   {
-    group: "Backend APIs & Docs",
+    group: "API Docs",
     title: "OMS Docs",
-    desc: "Employees, DAR, expenses, and work records Swagger reference.",
+    desc: "Employees, DAR, expenses and work records.",
     href: "/backend/lets/oms/docs",
     perm: "docs:oms",
     icon: FileText,
   },
   {
-    group: "Backend APIs & Docs",
+    group: "API Docs",
     title: "TMS Docs",
-    desc: "Task management system, subtasks, and approvals Swagger reference.",
+    desc: "Tasks, subtasks and approvals.",
     href: "/backend/lets/tms/docs",
     perm: "docs:tms",
     icon: FileText,
   },
   {
-    group: "Backend APIs & Docs",
+    group: "API Docs",
     title: "CRM Docs",
-    desc: "Inquiries, customers, quotations, and pipeline Swagger reference.",
+    desc: "Inquiries, customers, quotations and pipeline.",
     href: "/backend/lets/crm/docs",
     perm: "docs:crm",
     icon: FileText,
   },
   {
-    group: "Backend APIs & Docs",
+    group: "API Docs",
     title: "Face Verification Docs",
-    desc: "Face enrollment and 1:1 attendance verification Swagger reference.",
+    desc: "Face enrollment and attendance checks.",
     href: "/backend/lets/face/docs",
     perm: "docs:face",
     icon: ShieldCheck,
@@ -165,42 +163,23 @@ function rememberApp(href) {
   }
 }
 
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 5) return "Working late";
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  return "Good evening";
-}
-
 function ServiceCard({ service, compact = false }) {
   const Icon = service.icon;
   return (
     <a
       href={service.href}
       onClick={() => rememberApp(service.href)}
-      className="group block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className="group block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Card className="h-full transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-foreground/25 group-hover:shadow-md">
-        <CardHeader className="space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-foreground transition-colors group-hover:border-primary/40 group-hover:bg-primary group-hover:text-primary-foreground">
-                <Icon className="size-4" />
-              </span>
-              <CardTitle className="truncate text-base">{service.title}</CardTitle>
-            </div>
-            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+      <Card className="h-full transition-colors group-hover:border-foreground/25 group-hover:bg-accent/30">
+        <CardHeader className="space-y-1.5">
+          <div className="flex items-center gap-2.5">
+            <Icon className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+            <CardTitle className="truncate text-base">{service.title}</CardTitle>
+            <ArrowUpRight className="ml-auto size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
           </div>
           {!compact && <CardDescription className="line-clamp-2">{service.desc}</CardDescription>}
         </CardHeader>
-        {!compact && (
-          <CardContent>
-            <code className="inline-block rounded bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground transition-colors group-hover:text-success">
-              {service.href}
-            </code>
-          </CardContent>
-        )}
       </Card>
     </a>
   );
@@ -278,7 +257,6 @@ export function PortalPage() {
   return (
     <TopNavLayout
       title="Gatekeeper"
-      subtitle="Portal"
       navLinks={navLinks}
       username={me?.username}
       role={me?.role}
@@ -293,7 +271,7 @@ export function PortalPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={openFirstMatch}
-              placeholder="Filter apps..."
+              placeholder="Search apps"
               aria-label="Filter apps"
             />
             <InputGroupAddon align="inline-end">
@@ -310,28 +288,16 @@ export function PortalPage() {
       }
     >
       <PageHeader
-        title={me ? `${greeting()}, ${me.username}` : "Workspace Portal"}
+        title="Portal"
         description={
-          me
-            ? needle
-              ? `${filteredServices.length} of ${visibleServices.length} services match "${query}"${filteredServices.length ? " · press Enter to open the first" : ""}.`
-              : `${visibleServices.length} authorized service${visibleServices.length === 1 ? "" : "s"} available.`
-            : "Launch your authorized tools, operations consoles, and API documentation."
-        }
-        actions={
-          me?.role === "admin" && (
-            <Button asChild>
-              <a href="/admin">
-                <Users className="size-4" />
-                Manage Users
-              </a>
-            </Button>
-          )
+          me && needle && filteredServices.length > 0
+            ? `${filteredServices.length} match${filteredServices.length === 1 ? "" : "es"}. Enter opens the first.`
+            : null
         }
       />
 
       {isError ? (
-        <ErrorState title="Could not load portal session" message={error?.message} onRetry={refetch} />
+        <ErrorState title="Couldn't load your session" message={error?.message} onRetry={refetch} />
       ) : isLoading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
@@ -340,24 +306,17 @@ export function PortalPage() {
                 <Skeleton className="h-5 w-32" />
                 <Skeleton className="h-4 w-full" />
               </CardHeader>
-              <CardContent>
-                <Skeleton className="h-4 w-28" />
-              </CardContent>
             </Card>
           ))}
         </div>
       ) : filteredServices.length === 0 ? (
         <EmptyState
-          title={needle ? "No apps match your search" : "No services assigned"}
-          description={
-            needle
-              ? `No authorized service matched "${query}".`
-              : "Ask an administrator to assign permissions to your account."
-          }
+          title={needle ? `Nothing matches "${query}"` : "No apps yet"}
+          description={needle ? null : "Ask an admin to give you access."}
           action={
             needle ? (
               <Button variant="outline" size="sm" onClick={() => setQuery("")}>
-                Clear filter
+                Clear
               </Button>
             ) : null
           }
@@ -366,10 +325,7 @@ export function PortalPage() {
         <div className="space-y-8">
           {recentServices.length > 0 && (
             <section className="space-y-3">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                <Clock className="size-3.5" />
-                Recently used
-              </h3>
+              <h3 className="text-sm font-medium text-muted-foreground">Recent</h3>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {recentServices.map((service) => (
                   <ServiceCard key={service.href} service={service} compact />
@@ -382,14 +338,7 @@ export function PortalPage() {
             if (!items.length) return null;
             return (
               <section key={group} className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                    {group}
-                  </h3>
-                  <Badge variant="outline" className="font-mono text-[11px] tabular-nums">
-                    {items.length}
-                  </Badge>
-                </div>
+                <h3 className="text-sm font-medium text-muted-foreground">{group}</h3>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {items.map((service) => (
                     <ServiceCard key={service.href} service={service} />

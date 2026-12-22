@@ -3,13 +3,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { approveUser } from "@/app/apis";
 import { CheckCheck, RefreshCw, UserPlus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { ResourceTable } from "@/components/ResourceTable";
-import { SectionCards } from "@/components/section-cards";
 import { TopNavLayout } from "@/layouts/TopNavLayout";
 import {
   useApproveUser,
@@ -77,27 +75,6 @@ export function AdminUsersPage() {
 
   const pendingUsers = useMemo(() => users.filter((u) => u.status === "pending"), [users]);
 
-  const stats = useMemo(() => {
-    const pending = pendingUsers.length;
-    const approved = users.filter((u) => u.status === "approved").length;
-    const admins = users.filter((u) => u.role === "admin").length;
-    return [
-      { title: "Total Users", value: users.length },
-      {
-        title: "Pending Approval",
-        value: pending,
-        highlight: pending > 0,
-        action:
-          pending > 0 ? (
-            <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">
-              Needs review
-            </Badge>
-          ) : null,
-      },
-      { title: "Approved Users", value: approved },
-      { title: "Administrators", value: admins },
-    ];
-  }, [users, pendingUsers]);
 
   const columns = useMemo(
     () =>
@@ -123,7 +100,7 @@ export function AdminUsersPage() {
       const n = pendingUsers.length;
       return {
         title: `Approve ${n} pending account${n === 1 ? "" : "s"}?`,
-        description: `${pendingUsers.map((p) => p.username).join(", ")} will be able to sign in with their default permissions.`,
+        description: `${pendingUsers.map((p) => p.username).join(", ")} will be able to sign in.`,
         confirmLabel: "Approve all",
         destructive: false,
         run: async () => {
@@ -146,7 +123,7 @@ export function AdminUsersPage() {
     if (confirmAction.kind === "disable") {
       return {
         title: `Disable ${u.username}?`,
-        description: "This user will be blocked from signing in and accessing all protected services until re-approved.",
+        description: "They won't be able to sign in until you re-enable the account.",
         confirmLabel: "Disable account",
         destructive: true,
         run: () => disable.mutateAsync(u?.id),
@@ -158,8 +135,8 @@ export function AdminUsersPage() {
         title: nextRole === "admin" ? `Promote ${u.username} to admin?` : `Demote ${u.username} to user?`,
         description:
           nextRole === "admin"
-            ? "Admins receive full access to every service and can manage other users."
-            : "This account will revert to its assigned granular permissions.",
+            ? "Admins can open every service and manage users."
+            : "They'll keep only the permissions assigned to them.",
         confirmLabel: nextRole === "admin" ? "Promote" : "Demote",
         destructive: nextRole !== "admin",
         run: () => setRole.mutateAsync({ userId: u?.id, role: nextRole }),
@@ -167,7 +144,7 @@ export function AdminUsersPage() {
     }
     return {
       title: `Delete ${u.username}?`,
-      description: "This permanently removes the user account from Gatekeeper. This action cannot be undone.",
+      description: "This can't be undone.",
       confirmLabel: "Delete user",
       destructive: true,
       run: () => removeUser.mutateAsync(u?.id),
@@ -183,8 +160,12 @@ export function AdminUsersPage() {
       role={me?.role}
     >
       <PageHeader
-        title="Users & Permissions"
-        description="Approve pending sign-up requests, manage roles, and configure service access."
+        title="Users"
+        description={
+          isLoading
+            ? null
+            : `${users.length} account${users.length === 1 ? "" : "s"}, ${users.filter((u) => u.role === "admin").length} admin`
+        }
         actions={
           <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
             {isFetching ? <Spinner /> : <RefreshCw className="size-4" />}
@@ -193,21 +174,15 @@ export function AdminUsersPage() {
         }
       />
 
-      <SectionCards items={stats} />
-
       {pendingUsers.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning/30 bg-warning/5 px-4 py-3 text-sm duration-300 animate-in fade-in slide-in-from-top-1">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-warning/15 text-warning">
-            <UserPlus className="size-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">
-              {pendingUsers.length} sign-up request{pendingUsers.length === 1 ? "" : "s"} waiting
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {pendingUsers.map((u) => u.username).join(", ")}
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-3 rounded-md border border-warning/30 bg-warning/5 px-4 py-2.5 text-sm">
+          <UserPlus className="size-4 shrink-0 text-warning" />
+          <p className="min-w-0 flex-1 truncate">
+            <span className="font-medium">
+              {pendingUsers.length} waiting for approval:
+            </span>{" "}
+            <span className="text-muted-foreground">{pendingUsers.map((u) => u.username).join(", ")}</span>
+          </p>
           <Button
             size="sm"
             variant="outline"
@@ -228,7 +203,7 @@ export function AdminUsersPage() {
         error={error}
         onRetry={refetch}
         onRowClick={(u) => setPermsTarget(u)}
-        searchPlaceholder="Filter users..."
+        searchPlaceholder="Filter users"
         filters={TABLE_FILTERS}
         emptyText="No users found."
       />

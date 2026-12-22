@@ -24,8 +24,8 @@ export function TopNavLayout({ title, subtitle, navLinks = [], rightExtra, usern
   const links = navLinks.map((l) => ({ ...l, active: isActiveLink(l) }));
 
   return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:px-6">
+    <div className="flex min-h-svh flex-col text-foreground">
+      <header className="glass-bar sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:px-6">
         {links.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -46,7 +46,7 @@ export function TopNavLayout({ title, subtitle, navLinks = [], rightExtra, usern
         )}
 
         <a href="/portal" className="flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-          <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm">
+          <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <Shield className="size-4" />
           </span>
           <span>{title}</span>
@@ -123,7 +123,7 @@ export function TopNavLayout({ title, subtitle, navLinks = [], rightExtra, usern
           )}
         </div>
       </header>
-      <main className="@container/content mx-auto w-full max-w-[1400px] flex-1 space-y-6 p-6 duration-300 animate-in fade-in lg:p-8">
+      <main className="@container/content mx-auto w-full max-w-[1400px] flex-1 space-y-6 p-6 lg:p-8">
         {children}
       </main>
     </div>

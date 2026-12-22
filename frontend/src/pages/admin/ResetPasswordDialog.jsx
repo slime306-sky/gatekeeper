@@ -27,8 +27,8 @@ export function ResetPasswordDialog({ user, onSubmit, onClose }) {
       form={form}
       onSubmit={handleSubmit}
       onClose={onClose}
-      title={`Reset password — ${user?.username ?? ""}`}
-      description="Set a new password (at least 6 characters). The user can sign in with it immediately."
+      title={`Reset password for ${user?.username ?? ""}`}
+      description="At least 6 characters. Takes effect immediately."
       submitLabel="Reset password"
     >
       <FieldGroup>
