@@ -127,6 +127,14 @@ const SERVICES = [
   },
   {
     group: "Backend APIs & Docs",
+    title: "CRM Docs",
+    desc: "Inquiries, customers, quotations, and pipeline Swagger reference.",
+    href: "/backend/lets/crm/docs",
+    perm: "docs:crm",
+    icon: FileText,
+  },
+  {
+    group: "Backend APIs & Docs",
     title: "Face Verification Docs",
     desc: "Face enrollment and 1:1 attendance verification Swagger reference.",
     href: "/backend/lets/face/docs",
