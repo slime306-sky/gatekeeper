@@ -7,6 +7,7 @@ import {
   FileCode2,
   FileText,
   FolderSync,
+  Gamepad2,
   ScrollText,
   Search,
   Share2,
@@ -51,6 +52,14 @@ const SERVICES = [
     href: "/admin/monitor/",
     perm: "monitor",
     icon: Activity,
+  },
+  {
+    group: "Admin & Ops",
+    title: "Minecraft Servers",
+    desc: "Create, start/stop, console, players, plugins and backups.",
+    href: "/admin/minecraft/",
+    perm: "minecraft",
+    icon: Gamepad2,
   },
   {
     group: "Admin & Ops",
@@ -191,7 +200,7 @@ function hasServiceAccess(service, me) {
   if (service.adminOnly) return false;
   if (!service.perm) return true;
   const perms = new Set(me.permissions || []);
-  if (service.perm === "logs" || service.perm === "db") {
+  if (service.perm === "logs" || service.perm === "db" || service.perm === "minecraft" || service.perm === "monitor") {
     return perms.has(service.perm) || [...perms].some((p) => p.startsWith(`${service.perm}:`));
   }
   return perms.has(service.perm);

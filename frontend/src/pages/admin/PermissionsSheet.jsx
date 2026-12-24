@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 const GROUP_DEFS = [
   { id: "apps", label: "Apps & Sharing", match: (p) => !p.includes(":") },
+  { id: "ops", label: "Ops & Minecraft", match: (p) => p.startsWith("monitor:") || p.startsWith("minecraft:") },
   { id: "docs", label: "API Documentation", match: (p) => p.startsWith("docs:") },
   { id: "logs", label: "Service Logs", match: (p) => p.startsWith("logs:") },
   { id: "db", label: "Databases", match: (p) => p.startsWith("db:") },

@@ -33,9 +33,9 @@ ALL_PERMISSIONS = [
     "share", "mahabharat",
     "docs:acm", "docs:auth", "docs:oms", "docs:tms", "docs:crm", "docs:face",
     "logs:acm", "logs:auth", "logs:oms", "logs:tms", "logs:crm", "logs:face", "logs:kathayati",
-    "logs:bitchiamcow", "logs:tuni", "logs:bhasma", "logs:mahabharat", "logs:gatekeeper", "logs:caddy",
+    "logs:bitchiamcow", "logs:tuni", "logs:bhasma", "logs:mahabharat", "logs:gatekeeper", "logs:caddy", "logs:minecraft",
     "db:acm", "db:auth", "db:oms", "db:tms", "db:crm", "db:face_verification", "db:mahabharat", "db:bitchiamcow", "db:gatekeeper", "db:write",
-    "monitor", "monitor:admin",
+    "monitor", "monitor:admin", "minecraft", "minecraft:admin",
 ]
 DEFAULT_USER_PERMISSIONS = ["share", "mahabharat"]
 
@@ -300,7 +300,7 @@ async def auth_verify(request: Request, role: str | None = None, perm: str | Non
     perms = parse_perms(user["permissions"], user["role"])
     has_perm = True
     if perm:
-        if perm in ("logs", "db"):
+        if perm in ("logs", "db", "minecraft", "monitor"):
             has_perm = (perm in perms) or any(p.startswith(perm + ":") for p in perms)
         else:
             has_perm = perm in perms
